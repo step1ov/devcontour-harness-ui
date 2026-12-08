@@ -53,6 +53,7 @@ import { PlannedBlock } from './Planned.tsx';
 import { ForecastRings } from './Forecast.tsx';
 import { LeadSummary, hasLeadPanel } from './Lead.tsx';
 import { PreviewsPanel } from './Previews.tsx';
+import { AgentLoopPanel } from './AgentLoop.tsx';
 import { ResourcesPanel } from './Resources.tsx';
 import { hasOverview, SetupScreen } from './Setup.tsx';
 import { Badge, type Tone } from './ui/badge.tsx';
@@ -366,6 +367,9 @@ export function Overview({
           ) : null}
         </CardContent>
       </Card>
+
+      {/* Revision 12 (harness alpha.85): the last loop of the agent flow. */}
+      <AgentLoopPanel view={view} lang={lang} timeZone={timeZone} now={clock} />
 
       {hasLeadPanel(view) || view.previews?.length || view.viewRevision >= 6 ? (
         <div className="hui:grid hui:gap-4 hui:lg:grid-cols-2">
