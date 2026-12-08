@@ -23,19 +23,33 @@ import { Block, clockOf } from './common.tsx';
 
 const tones: Record<string, Tone> = { agent: 'info', review: 'info', owner: 'warn', done: 'ok' };
 
-/** The `harness agent drive` command of this loop, with placeholders for what the view does not name. */
-function driveCommand(t: ReturnType<typeof dict>, extra = ''): string {
+/**
+ * The `harness agent drive` command of this loop, with placeholders for what
+ * the view does not name. The release review contract is built from the brief
+ * and the owner answers, so a rerun names the answers file too: optional
+ * (`[--owner-answers …]`) unless the owner answers through that file.
+ */
+function driveCommand(
+  t: ReturnType<typeof dict>,
+  extra = '',
+  answers: 'optional' | 'given' = 'optional',
+): string {
   const k = t.r14;
+  const file = answers === 'given' ? `--owner-answers ${k.answersFile}` : k.answersOptional;
   return (
     `npx harness agent drive --state ${t.r6.stateDir} --policy ${k.policyFile} ` +
-    `--brief ${k.briefFile}${extra}`
+    `--brief ${k.briefFile} ${file}${extra}`
   );
 }
 
 /** The round line: none yet, the round under review, the fixes after a round, or the last round. */
 export function agentRoundText(a: AgentLoopView, lang: Lang = 'ru'): string {
   const k = dict(lang).r14;
-  if (a.state === 'review') return k.roundRuns(agentRoundShown(a), a.maxRounds);
+  // A stopped driver runs no review: the round is not finished, not running.
+  if (a.state === 'review')
+    return a.running
+      ? k.roundRuns(agentRoundShown(a), a.maxRounds)
+      : k.roundUnfinished(agentRoundShown(a), a.maxRounds);
   if (a.round === 0) return k.roundNone(a.maxRounds);
   if (a.state === 'agent') return k.roundFixing(a.round, a.maxRounds);
   return k.roundOf(a.round, a.maxRounds);
@@ -108,12 +122,16 @@ export function AgentLoopPanel({
       </p>
       <div data-testid="agent-line">
         <span className="hui-muted hui:text-xs">{k.harnessLine}</span>
-        <p
-          className="hui:m-0 hui:text-sm"
-          {...(owner || stopped ? { 'data-status': 'blocked' } : {})}
-        >
-          {a.line}
-        </p>
+        {owner || stopped ? (
+          <p className="hui:m-0 hui:text-sm hui-agent-flag" data-status="blocked">
+            <strong className="hui-agent-flag-label" data-testid="agent-line-flag">
+              {owner ? k.lineOwner : k.lineStopped}
+            </strong>{' '}
+            {a.line}
+          </p>
+        ) : (
+          <p className="hui:m-0 hui:text-sm">{a.line}</p>
+        )}
       </div>
       {owner ? (
         <div className="hui-item" data-testid="agent-owner">
@@ -134,7 +152,12 @@ export function AgentLoopPanel({
                   {driveCommand(t, ` --answer "${k.answerText}"`)}
                 </code>
               </p>
-              <p className="hui-muted hui:m-0 hui:text-sm">{k.answerFile}</p>
+              <p className="hui-muted hui:m-0 hui:text-sm">
+                {k.answerFile}{' '}
+                <code data-testid="agent-answers-command">{driveCommand(t, '', 'given')}</code>
+                {' — '}
+                {k.answerFileWhy}
+              </p>
             </>
           ) : (
             <p className="hui:m-0 hui:text-sm">

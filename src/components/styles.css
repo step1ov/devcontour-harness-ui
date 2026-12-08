@@ -779,6 +779,16 @@
     font-weight: 600;
     color: var(--hui-warn);
   }
+  /* The harness line of the agent loop when the owner must act or the driver stopped. */
+  .hui-agent-flag {
+    padding: 6px 10px;
+    border-left: 3px solid var(--hui-warn);
+    border-radius: 4px;
+    background: var(--hui-warn-bg);
+  }
+  .hui-agent-flag-label {
+    color: var(--hui-warn);
+  }
   /* The release by stage (alpha.68 outline): one segment per stage, filled by its percent. */
   .hui-stage-bar {
     display: flex;

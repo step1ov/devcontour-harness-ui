@@ -17,6 +17,10 @@ export const AGENT_LINES = {
     'Ждёт владельца: вопрос агента AQ-0123456789ab — ответ: harness agent drive … --answer "<текст>" (или правка файла ответов).',
   cap: 'Ждёт владельца: предел раундов ревью выпуска исчерпан: раунд 3 из 3 (release.maxRounds) оставил 2 блокирующих находок — решите: ещё один раунд исправлений — тот же harness agent drive с флагом --continue-round; больше раундов — поднять release.maxRounds; или принять ограничения, или изменить постановку',
   done: 'Выпуск готов: раунд 2 одобрен, refs/heads/harness/accepted продвинута до 222222222222.',
+  targetMoved:
+    'Ждёт владельца: раунд 2 одобрен, но refs/heads/harness/accepted (333333333333) ушла вбок от ветки harness/agent-a1b2c3d4e5f6: fast-forward невозможен — сведите цель с веткой (или ветку с целью) и повторите harness agent drive',
+  notConverging:
+    'Ждёт владельца: раунд ревью выпуска 2 принёс больше новых блокирующих находок (4), чем закрыл (1): исправления не сходятся — решите: продолжить — тот же harness agent drive с флагом --continue-round; или принять ограничения, или изменить постановку',
 } as const;
 
 /** The revision 11 demo view with an agent-flow loop, as revision 12. */
@@ -87,5 +91,31 @@ export function agentLoops(updatedAt: string): Record<string, Json> {
     },
     cap: { ...base, state: 'owner', running: false, round: 3, blocking: 2, line: AGENT_LINES.cap },
     done: { ...base, state: 'done', running: false, round: 2, blocking: 0, line: AGENT_LINES.done },
+    // The approved round could not move the target: a plain rerun after aligning it, no flag.
+    targetMoved: {
+      ...base,
+      state: 'owner',
+      running: false,
+      round: 2,
+      blocking: 0,
+      line: AGENT_LINES.targetMoved,
+    },
+    notConverging: {
+      ...base,
+      state: 'owner',
+      running: false,
+      round: 2,
+      blocking: 4,
+      line: AGENT_LINES.notConverging,
+    },
+    // The driver died during a release review: the round is not finished.
+    reviewStopped: {
+      ...base,
+      state: 'review',
+      running: false,
+      round: 1,
+      blocking: 3,
+      line: AGENT_LINES.review,
+    },
   };
 }

@@ -1877,6 +1877,7 @@ const ru = {
     roundNone: (max: number) => `Раундов ревью ещё не было · предел ${max}`,
     roundOf: (n: number, max: number) => `Раунд ${n} из ${max}`,
     roundRuns: (n: number, max: number) => `Идёт раунд ${n} из ${max}`,
+    roundUnfinished: (n: number, max: number) => `Раунд ${n} из ${max} не закончен`,
     roundFixing: (n: number, max: number) => `Исправления после раунда ${n} из ${max}`,
     blockingTitle: 'Блокирующие находки последнего раунда',
     blockingNone: 'нет',
@@ -1888,17 +1889,21 @@ const ru = {
     ownerTitle: 'Что сделать владельцу',
     questionTitle: (id: string) => `Вопрос агента ${id}`,
     answerFlag: 'Ответ — тот же запуск с ответом:',
-    answerFile:
-      'или допишите ответ в файл ответов владельца (--owner-answers) и запустите тот же harness agent drive: правка файла — ответ, сессия агента продолжается.',
+    answerFile: 'или допишите ответ в файл ответов владельца и запустите тот же цикл с ним:',
+    answerFileWhy: 'правка файла — ответ, сессия агента продолжается.',
     stopWhy:
-      'Агент остановлен: причина и варианты решения — в строке harness выше. Решение — тот же запуск с флагом из этой строки:',
+      'Агент остановлен: причина и варианты решения — в строке harness выше. Решение — тот же запуск, с флагом, если строка его называет:',
     restartWhy: 'Драйвер не идёт — перезапустите тот же цикл:',
     doneWhy:
       'Итог выпуска записан сам: цель продвинута до HEAD ветки агента, рабочее дерево убрано, ветка осталась.',
     briefFile: '<постановка.md>',
     policyFile: '<политика>',
     answerText: '<ответ>',
-    flagFromLine: '<флаг из строки>',
+    answersFile: '<файл ответов>',
+    answersOptional: '[--owner-answers <файл ответов>]',
+    flagFromLine: '[<флаг из строки, если есть>]',
+    lineOwner: 'Нужно решение владельца:',
+    lineStopped: 'Драйвер не идёт:',
   },
 };
 
@@ -3334,6 +3339,7 @@ const en: Dict = {
     roundNone: (max: number) => `No review rounds yet · limit ${max}`,
     roundOf: (n: number, max: number) => `Round ${n} of ${max}`,
     roundRuns: (n: number, max: number) => `Round ${n} of ${max} runs`,
+    roundUnfinished: (n: number, max: number) => `Round ${n} of ${max} not finished`,
     roundFixing: (n: number, max: number) => `Fixes after round ${n} of ${max}`,
     blockingTitle: 'Blocking findings of the last round',
     blockingNone: 'none',
@@ -3345,17 +3351,21 @@ const en: Dict = {
     ownerTitle: 'What the owner does',
     questionTitle: (id: string) => `Agent question ${id}`,
     answerFlag: 'Answer with the same run and the answer:',
-    answerFile:
-      'or add the answer to the owner answers file (--owner-answers) and run the same harness agent drive: the file edit is the answer, the agent session continues.',
+    answerFile: 'or add the answer to the owner answers file and run the same loop with it:',
+    answerFileWhy: 'the file edit is the answer, the agent session continues.',
     stopWhy:
-      'The agent is stopped: the cause and the options are in the harness line above. Decide with the same run and the flag that line names:',
+      'The agent is stopped: the cause and the options are in the harness line above. Decide with the same run, with the flag if the line names one:',
     restartWhy: 'The driver is not running — restart the same loop:',
     doneWhy:
       'The release result is recorded by itself: the target moved to the head of the agent branch, the work tree is removed, the branch is kept.',
     briefFile: '<brief.md>',
     policyFile: '<policy>',
     answerText: '<answer>',
-    flagFromLine: '<flag from the line>',
+    answersFile: '<answers file>',
+    answersOptional: '[--owner-answers <answers file>]',
+    flagFromLine: '[<flag from the line, if any>]',
+    lineOwner: 'The owner must act:',
+    lineStopped: 'The driver is not running:',
   },
 };
 

@@ -130,6 +130,8 @@ test('the round line: none yet, fixes after a round, a round under review, the l
   assert.equal(of('done'), 'Раунд 2 из 3');
   assert.equal(of('writing', 'en'), 'Fixes after round 1 of 3');
   assert.equal(of('review', 'en'), 'Round 2 of 3 runs');
+  assert.equal(of('reviewStopped'), 'Раунд 2 из 3 не закончен');
+  assert.equal(of('reviewStopped', 'en'), 'Round 2 of 3 not finished');
 });
 
 test('the agent writes the fixes of a round: state, running driver, round, blocking findings, harness line', () => {
@@ -174,9 +176,11 @@ test('a stopped driver: flagged, with the restart command', () => {
   assert.equal(part(m, 'agent-driver'), 'драйвер не идёт');
   assert.equal(
     part(m, 'agent-restart-command'),
-    'npx harness agent drive --state <каталог состояния> --policy <политика> --brief <постановка.md>',
+    'npx harness agent drive --state <каталог состояния> --policy <политика> --brief <постановка.md> [--owner-answers <файл ответов>]',
   );
   assert.match(part(m, 'agent-line'), /перезапустите harness agent drive/);
+  // The stopped driver marks the harness line with a visible prefix.
+  assert.equal(part(m, 'agent-line-flag'), 'Драйвер не идёт:');
 });
 
 test('an agent question: the question, the answer command and the answers file', () => {
@@ -190,9 +194,13 @@ test('an agent question: the question, the answer command and the answers file',
   );
   assert.equal(
     part(m, 'agent-answer-command'),
-    'npx harness agent drive --state <каталог состояния> --policy <политика> --brief <постановка.md> --answer "<ответ>"',
+    'npx harness agent drive --state <каталог состояния> --policy <политика> --brief <постановка.md> [--owner-answers <файл ответов>] --answer "<ответ>"',
   );
-  assert.match(part(m, 'agent-owner'), /--owner-answers/);
+  // The answers-file route names the file explicitly.
+  assert.equal(
+    part(m, 'agent-answers-command'),
+    'npx harness agent drive --state <каталог состояния> --policy <политика> --brief <постановка.md> --owner-answers <файл ответов>',
+  );
   assert.equal(m.includes('data-testid="agent-decide-command"'), false);
   // With --no-titles the text is the ID: shown once.
   const bare = loops().question!;
@@ -205,14 +213,91 @@ test('the round cap: blocking findings, the harness reason and the decision comm
   const m = panel('cap');
   assert.equal(part(m, 'agent-round'), 'Раунд 3 из 3');
   assert.equal(part(m, 'agent-blocking'), 'Блокирующие находки последнего раунда: 2');
-  assert.equal(part(m, 'agent-line'), 'Строка harness ' + AGENT_LINES.cap);
+  assert.equal(part(m, 'agent-line'), 'Строка harness Нужно решение владельца: ' + AGENT_LINES.cap);
   assert.match(m, /data-testid="agent-line"><span[^>]*>[^<]*<\/span><p [^>]*data-status="blocked"/);
   assert.match(part(m, 'agent-owner'), /^Что сделать владельцу Агент остановлен/);
   assert.equal(
     part(m, 'agent-decide-command'),
-    'npx harness agent drive --state <каталог состояния> --policy <политика> --brief <постановка.md> <флаг из строки>',
+    'npx harness agent drive --state <каталог состояния> --policy <политика> --brief <постановка.md> [--owner-answers <файл ответов>] [<флаг из строки, если есть>]',
   );
+  assert.match(part(m, 'agent-owner'), /с флагом, если строка его называет/);
   assert.equal(m.includes('data-testid="agent-question"'), false);
+});
+
+test('a stop without a flag (target moved): the decision command keeps the flag optional', () => {
+  for (const lang of ['ru', 'en'] as const) {
+    const m = panel('targetMoved', lang);
+    assert.match(m, /data-state="owner"/);
+    assert.match(part(m, 'agent-line'), /повторите harness agent drive$/);
+    // The line names no flag; the command must not demand one.
+    assert.equal(AGENT_LINES.targetMoved.includes('--continue-round'), false);
+    const cmd = part(m, 'agent-decide-command');
+    assert.match(
+      cmd,
+      lang === 'ru' ? / \[<флаг из строки, если есть>\]$/ : / \[<flag from the line, if any>\]$/,
+    );
+    assert.equal(/ <(флаг|flag)[^>]*>$/.test(cmd.replace(/\[[^\]]*\]$/, '')), false, lang);
+    assert.match(
+      part(m, 'agent-owner'),
+      lang === 'ru'
+        ? /тот же запуск, с флагом, если строка его называет/
+        : /with the flag if the line names one/,
+    );
+  }
+  const en = panel('targetMoved', 'en');
+  assert.equal(
+    part(en, 'agent-decide-command'),
+    'npx harness agent drive --state <state dir> --policy <policy> --brief <brief.md> [--owner-answers <answers file>] [<flag from the line, if any>]',
+  );
+  assert.equal(part(en, 'agent-line-flag'), 'The owner must act:');
+});
+
+test('not converging: the line names --continue-round, the decision command rendered by the panel', () => {
+  const m = panel('notConverging');
+  assert.equal(part(m, 'agent-round'), 'Раунд 2 из 3');
+  assert.equal(part(m, 'agent-blocking'), 'Блокирующие находки последнего раунда: 4');
+  assert.match(part(m, 'agent-line'), /исправления не сходятся/);
+  assert.match(part(m, 'agent-line'), /--continue-round/);
+  assert.equal(part(m, 'agent-line-flag'), 'Нужно решение владельца:');
+  assert.equal(
+    part(m, 'agent-decide-command'),
+    'npx harness agent drive --state <каталог состояния> --policy <политика> --brief <постановка.md> [--owner-answers <файл ответов>] [<флаг из строки, если есть>]',
+  );
+});
+
+test('a review whose driver stopped: the round is not finished, not running', () => {
+  const m = panel('reviewStopped');
+  assert.match(m, /data-state="review"/);
+  assert.equal(part(m, 'agent-driver'), 'драйвер не идёт');
+  assert.equal(part(m, 'agent-round'), 'Раунд 2 из 3 не закончен');
+  assert.equal(m.includes('Идёт раунд'), false);
+  assert.equal(part(m, 'agent-line-flag'), 'Драйвер не идёт:');
+  assert.match(part(m, 'agent-restart-command'), /harness agent drive/);
+  const en = panel('reviewStopped', 'en');
+  assert.equal(part(en, 'agent-round'), 'Round 2 of 3 not finished');
+  assert.equal(en.includes(' runs<'), false);
+  assert.equal(part(en, 'agent-line-flag'), 'The driver is not running:');
+});
+
+test('the marked harness line carries a visible marker class; an unmarked line does not', () => {
+  const marked =
+    /<p class="[^"]*\bhui-agent-flag\b[^"]*" data-status="blocked"><strong class="hui-agent-flag-label" data-testid="agent-line-flag">/;
+  for (const name of ['cap', 'question', 'stopped', 'targetMoved', 'reviewStopped'])
+    assert.match(panel(name), marked, name);
+  for (const name of ['writing', 'review', 'first', 'done']) {
+    const m = panel(name);
+    assert.equal(m.includes('hui-agent-flag'), false, name);
+    assert.equal(m.includes('data-testid="agent-line-flag"'), false, name);
+  }
+  // The marker class is styled with the warn tokens (no new colours).
+  const css = readFileSync(new URL('../src/components/styles.css', import.meta.url), 'utf8');
+  const rule = /\.hui-agent-flag \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  assert.match(rule, /border-left: 3px solid var\(--hui-warn\)/);
+  assert.match(rule, /background: var\(--hui-warn-bg\)/);
+  assert.match(
+    /\.hui-agent-flag-label \{([^}]*)\}/.exec(css)?.[1] ?? '',
+    /color: var\(--hui-warn\)/,
+  );
 });
 
 test('a done release: no findings, recorded by itself, no command', () => {
@@ -241,9 +326,13 @@ test('English: the panel texts in English, the harness line as sent', () => {
   );
   assert.equal(
     part(m, 'agent-answer-command'),
-    'npx harness agent drive --state <state dir> --policy <policy> --brief <brief.md> --answer "<answer>"',
+    'npx harness agent drive --state <state dir> --policy <policy> --brief <brief.md> [--owner-answers <answers file>] --answer "<answer>"',
   );
-  assert.equal(part(m, 'agent-line'), 'Harness line ' + AGENT_LINES.question);
+  assert.equal(
+    part(m, 'agent-answers-command'),
+    'npx harness agent drive --state <state dir> --policy <policy> --brief <brief.md> --owner-answers <answers file>',
+  );
+  assert.equal(part(m, 'agent-line'), 'Harness line The owner must act: ' + AGENT_LINES.question);
   const w = panel('writing', 'en');
   assert.equal(part(w, 'agent-blocking'), 'Blocking findings of the last round: 3');
   assert.equal(part(w, 'agent-driver'), 'driver runs');
@@ -295,7 +384,8 @@ test('real alpha.88 envelopes with a loop render on the home screen', () => {
     assert.ok(c.ok && !('setup' in c), name);
     const o = html(<Overview view={(c as { view: OperatorView }).view} lang="en" timeZone={TZ} />);
     assert.match(o, new RegExp(`data-testid="agent-state" data-state="${state}"`), name);
-    assert.equal(part(o, 'agent-line'), 'Harness line ' + env.data.agent.line, name);
+    const flag = state === 'owner' ? 'The owner must act: ' : '';
+    assert.equal(part(o, 'agent-line'), 'Harness line ' + flag + env.data.agent.line, name);
   }
   const q = html(
     <AgentLoopPanel

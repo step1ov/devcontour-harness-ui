@@ -63,6 +63,22 @@ async function withView<T>(v: unknown, run: (url: string) => Promise<T>): Promis
   }
 }
 
+/** The marked harness line: a visible prefix and the warn border and background. */
+async function markedLine(page: Page, prefix: string) {
+  const flag = page.getByTestId('agent-loop').getByTestId('agent-line-flag');
+  await expect(flag).toBeVisible();
+  await expect(flag).toHaveText(prefix);
+  const box = flag.locator('xpath=..');
+  await expect(box).toHaveAttribute('data-status', 'blocked');
+  const style = await box.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { width: s.borderLeftWidth, style: s.borderLeftStyle, bg: s.backgroundColor };
+  });
+  expect(style.width).toBe('3px');
+  expect(style.style).toBe('solid');
+  expect(style.bg).not.toBe('rgba(0, 0, 0, 0)');
+}
+
 const loop = (name: string) => {
   const v = revision12View('ru');
   v.agent = agentLoops(v.generatedAt)[name];
@@ -82,6 +98,10 @@ for (const scheme of ['light', 'dark'] as const)
       await expect(panel.getByTestId('agent-state')).toHaveAttribute('data-state', 'owner');
       await expect(panel.getByTestId('agent-question')).toContainText('Grid or carousel');
       await expect(panel.getByTestId('agent-answer-command')).toContainText('--answer');
+      await expect(panel.getByTestId('agent-answers-command')).toContainText(
+        '--owner-answers <файл ответов>',
+      );
+      await markedLine(page, 'Нужно решение владельца:');
       await noScrollNoAxe(page);
 
       await page.goto(url + '?lang=ru#/health');
@@ -94,6 +114,16 @@ for (const scheme of ['light', 'dark'] as const)
       await expect(panel.getByTestId('agent-blocking')).toContainText('2');
       await expect(panel.getByTestId('agent-line')).toContainText('--continue-round');
       await expect(panel.getByTestId('agent-decide-command')).toBeVisible();
+      await markedLine(page, 'Нужно решение владельца:');
+      await noScrollNoAxe(page);
+    });
+    await withView(loop('targetMoved'), async (url) => {
+      await page.goto(url + '?lang=en#/');
+      const panel = page.getByTestId('agent-loop');
+      await expect(panel.getByTestId('agent-decide-command')).toContainText(
+        '[<flag from the line, if any>]',
+      );
+      await markedLine(page, 'The owner must act:');
       await noScrollNoAxe(page);
     });
     await withView(loop('stopped'), async (url) => {
@@ -101,6 +131,7 @@ for (const scheme of ['light', 'dark'] as const)
       const panel = page.getByTestId('agent-loop');
       await expect(panel.getByTestId('agent-driver')).toHaveText('driver not running');
       await expect(panel.getByTestId('agent-restart-command')).toContainText('harness agent drive');
+      await markedLine(page, 'The driver is not running:');
       await noScrollNoAxe(page);
     });
   });
