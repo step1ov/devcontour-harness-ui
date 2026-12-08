@@ -48,12 +48,16 @@ async function noScrollNoAxe(page: Page) {
   expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([]);
 }
 
+/** Each view gets its own address: the same URL twice is not reloaded and shows the previous view. */
+let viewSeq = 0;
+
 async function withView<T>(v: unknown, run: (url: string) => Promise<T>): Promise<T> {
   const dir = mkdtempSync(join(tmpdir(), 'hui-e2e-a14-'));
   const file = join(dir, 'view.json');
   writeFileSync(file, JSON.stringify(v));
   const cli = await startCli(file);
   try {
+    viewSeq++;
     return await run(cli.url);
   } finally {
     await cli.stop();
@@ -92,7 +96,7 @@ for (const scheme of ['light', 'dark'] as const)
     await page.emulateMedia({ colorScheme: scheme });
     await page.clock.setFixedTime(new Date('2026-11-19T12:05:00Z'));
     await withView(loop('question'), async (url) => {
-      await page.goto(url + '?lang=ru#/');
+      await page.goto(`${url}?view=${viewSeq}&lang=ru#/`);
       const panel = page.getByTestId('agent-loop');
       await expect(panel).toBeVisible();
       await expect(panel.getByTestId('agent-state')).toHaveAttribute('data-state', 'owner');
@@ -104,11 +108,11 @@ for (const scheme of ['light', 'dark'] as const)
       await markedLine(page, 'Нужно решение владельца:');
       await noScrollNoAxe(page);
 
-      await page.goto(url + '?lang=ru#/health');
+      await page.goto(`${url}?view=${viewSeq}&lang=ru#/health`);
       await expect(page.getByTestId('health-versions')).toContainText('ревизия 12');
     });
     await withView(loop('cap'), async (url) => {
-      await page.goto(url + '?lang=ru#/');
+      await page.goto(`${url}?view=${viewSeq}&lang=ru#/`);
       const panel = page.getByTestId('agent-loop');
       await expect(panel.getByTestId('agent-round')).toHaveText('Раунд 3 из 3');
       await expect(panel.getByTestId('agent-blocking')).toContainText('2');
@@ -118,7 +122,7 @@ for (const scheme of ['light', 'dark'] as const)
       await noScrollNoAxe(page);
     });
     await withView(loop('targetMoved'), async (url) => {
-      await page.goto(url + '?lang=en#/');
+      await page.goto(`${url}?view=${viewSeq}&lang=en#/`);
       const panel = page.getByTestId('agent-loop');
       await expect(panel.getByTestId('agent-decide-command')).toContainText(
         '[<flag from the line, if any>]',
@@ -127,7 +131,7 @@ for (const scheme of ['light', 'dark'] as const)
       await noScrollNoAxe(page);
     });
     await withView(loop('stopped'), async (url) => {
-      await page.goto(url + '?lang=en#/');
+      await page.goto(`${url}?view=${viewSeq}&lang=en#/`);
       const panel = page.getByTestId('agent-loop');
       await expect(panel.getByTestId('agent-driver')).toHaveText('driver not running');
       await expect(panel.getByTestId('agent-restart-command')).toContainText('harness agent drive');
@@ -141,7 +145,7 @@ test('revision 11: no agent panel on the home screen', async ({ page }) => {
   v.viewRevision = 11;
   delete v.agent;
   await withView(v, async (url) => {
-    await page.goto(url + '?lang=ru#/');
+    await page.goto(`${url}?view=${viewSeq}&lang=ru#/`);
     await expect(page.getByTestId('hero')).toBeVisible();
     await expect(page.getByTestId('agent-loop')).toHaveCount(0);
   });
