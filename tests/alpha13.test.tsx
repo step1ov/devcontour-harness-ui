@@ -266,8 +266,8 @@ test('the real alpha.73 thin envelope renders thin mode on the home screen and i
 test('the gate keeps revision 11 views and flags a newer one', () => {
   const c = checkView(revision11View());
   assert.equal(c.ok && c.newerRevision, false);
-  const later = checkView({ ...revision11View(), viewRevision: 12 });
+  const later = checkView({ ...revision11View(), viewRevision: 13 });
   assert.equal(later.ok && later.newerRevision, true);
-  const d = checkWorkDetail({ ...revision11Detail(), viewRevision: 12 });
+  const d = checkWorkDetail({ ...revision11Detail(), viewRevision: 13 });
   assert.equal(d.ok && d.newerRevision, true);
 });

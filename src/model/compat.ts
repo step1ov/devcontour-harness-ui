@@ -20,7 +20,7 @@ export type ViewCheck =
     };
 
 /** Highest `viewRevision` this build knows how to render in full. */
-export const KNOWN_VIEW_REVISION = 11;
+export const KNOWN_VIEW_REVISION = 12;
 
 type Obj = Record<string, unknown>;
 const isObject = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -864,6 +864,21 @@ const overview = obj({
       }),
       20,
     ),
+  ),
+  // Revision 12 (harness alpha.85): the last loop of the agent flow.
+  agent: opt(
+    obj({
+      id: S,
+      state: S,
+      running: B,
+      round: C,
+      maxRounds: C,
+      blocking: opt(C),
+      branch: S,
+      question: opt(obj({ id: S, text: S })),
+      updatedAt: I,
+      line: S,
+    }),
   ),
   truncated: opt(rec(C)),
 });

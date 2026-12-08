@@ -160,6 +160,14 @@ export {
 } from './revision10.ts';
 export { isThinMode, writerSessionOf } from './revision11.ts';
 export {
+  AGENT_LOOP_STATES,
+  agentDriverStopped,
+  agentLoopOf,
+  agentRoundShown,
+  agentWaitsForOwner,
+  knownAgentState,
+} from './revision12.ts';
+export {
   isInfraWork,
   setupElapsed,
   setupProgressOf,
