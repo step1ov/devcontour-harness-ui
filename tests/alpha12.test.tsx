@@ -479,7 +479,7 @@ test('the gate keeps revision 10 views; a revision 11 one is known too', () => {
   assert.equal(c.ok && c.newerRevision, false);
   const next = checkView({ ...revision10View(), viewRevision: 11 });
   assert.equal(next.ok && next.newerRevision, false);
-  const later = checkView({ ...revision10View(), viewRevision: 12 });
+  const later = checkView({ ...revision10View(), viewRevision: 13 });
   assert.equal(later.ok && later.newerRevision, true);
   assert.equal(t.r12.costsTitle, 'Расход');
 });

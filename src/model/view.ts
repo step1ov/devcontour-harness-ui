@@ -1208,6 +1208,11 @@ export interface OperatorView {
   previews?: PreviewView[];
   /** Revision 10: spend by work and attempt, role and model. Absent = an older harness. */
   costs?: CostsView;
+  /**
+   * Revision 12 (harness 0.1.0-alpha.85): the last loop of the agent flow
+   * (`harness agent drive`). Absent = no loop in the state or an older harness.
+   */
+  agent?: AgentLoopView;
   /** Entries omitted by the projection's per-list limits, by list. */
   truncated?: Partial<
     Record<
@@ -1370,6 +1375,41 @@ export interface PreviewView {
   startedAt: string;
   expiresAt: string;
   state: 'running';
+}
+
+/**
+ * The phase of an agent-flow loop (revision 12): `agent` — the agent session
+ * writes (the first turn or the fixes of a round), `review` — the release
+ * review of a round runs (full gates, the clean-environment pass and the
+ * reviewer), `owner` — the loop waits for the owner (a question of the agent
+ * or a stop: the round cap, rounds that do not converge, a moved target),
+ * `done` — the release is done (the target moved to the branch head).
+ */
+export type AgentLoopState = 'agent' | 'review' | 'owner' | 'done';
+
+/**
+ * The last loop of the agent flow (revision 12, harness 0.1.0-alpha.85,
+ * `agentLoopViewSchema`): one agent session writes the release from one
+ * brief, the harness reviews each round.
+ */
+export interface AgentLoopView {
+  id: string;
+  state: AgentLoopState;
+  /** Whether the `harness agent drive` driver runs now (never for `owner` and `done`). */
+  running: boolean;
+  /** The last finished review round; 0 before the first. */
+  round: number;
+  /** The round limit in force (`release.maxRounds`, 3 by default in this flow). */
+  maxRounds: number;
+  /** Blocking findings of the last round (red gates included); absent before the first round. */
+  blocking?: number;
+  /** The loop branch, `harness/agent-<id>`. */
+  branch: string;
+  /** The agent's open question to the owner (only in `owner`); the text is the ID with `--no-titles`. */
+  question?: { id: string; text: string };
+  updatedAt: string;
+  /** The harness's own sentence of the loop, with the command when the owner must act. */
+  line: string;
 }
 
 /** The writer session of a thin mode attempt (revision 11). */

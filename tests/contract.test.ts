@@ -1,7 +1,7 @@
 // Contract with devcontour-harness: the view schema is owned by the harness.
 // tests/contract/harness/*.schema.json are verbatim copies of the harness
 // schemas (schemas/operator-view.schema.json, schemas/work-detail-view.schema.json
-// and schemas/setup-view.schema.json of 0.1.0-alpha.73, view revision 11);
+// and schemas/setup-view.schema.json of 0.1.0-alpha.88, view revision 12);
 // empty-state.view.json is a real `harness view --lang en` envelope of that
 // version for a state that does not exist yet (examples/two-vendors policy),
 // setup-state.view.json a real `harness view --repository <empty dir> --lang en`
@@ -9,7 +9,13 @@
 // --repository <dir> --lang en` right after `harness init` (an overview at the
 // setup stage with `stage.progress`) and setup-progress-thin.view.json the
 // same after `harness init --harness-mode thin`, made with the CLI of the
-// 0.1.0-alpha.73 release branch run from its sources. tests/contract/harness-0.1.0-alpha.70/
+// 0.1.0-alpha.88 package from npm; agent-*.view.json are real `harness view
+// --state <dir> --policy <policy> --lang en` envelopes of the same CLI for
+// invented agent-flow loop records (`<state>/agent/<id>/loop.json`): a
+// question of the agent, the round cap, a running fix turn and a done
+// release. tests/contract/harness-0.1.0-alpha.73/ keeps the same files of
+// 0.1.0-alpha.73 (revision 11; its schemas are the alpha.88 ones without
+// `agent`); tests/contract/harness-0.1.0-alpha.70/
 // keeps the same files of 0.1.0-alpha.70 (revision 10; the schemas are also
 // those of .71 and .72); tests/contract/harness-0.1.0-alpha.69/
 // keeps the same files of 0.1.0-alpha.69 (revision 9); tests/contract/harness-0.1.0-alpha.68/ keeps the same
@@ -68,6 +74,8 @@ import {
   type ForecastView,
   type HarnessModeView,
   type WriterSession,
+  type AgentLoopState,
+  type AgentLoopView,
   type HeldGateCause,
   type ReleaseReviewView,
   type CostAmountView,
@@ -119,6 +127,7 @@ import {
 import { instantMs } from '../src/model/compat.ts';
 import { revision10View as revision10Demo, revision9View as revision9Demo } from './revision10.ts';
 import { revision11Detail, revision11View as revision11Demo } from './revision11.ts';
+import { revision12View as revision12Demo } from './revision12.ts';
 
 type Json = Record<string, any>;
 const read = (rel: string): Json =>
@@ -133,8 +142,8 @@ const setupSchema = read('./contract/harness/setup-view.schema.json');
 const harnessSetup = read('./contract/harness/setup-state.view.json');
 const harnessProgress = read('./contract/harness/setup-progress.view.json');
 const harnessThin = read('./contract/harness/setup-progress-thin.view.json');
-/** The producer of the alpha.73 copies. */
-const ALPHA73 = /^0\.1\.0-alpha\.73$/;
+/** The producer of the current copies. */
+const ALPHA88 = /^0\.1\.0-alpha\.88$/;
 const overviewSchema62 = read('./contract/harness-0.1.0-alpha.62/operator-view.schema.json');
 const detailSchema62 = read('./contract/harness-0.1.0-alpha.62/work-detail-view.schema.json');
 const harnessEmpty62 = read('./contract/harness-0.1.0-alpha.62/empty-state.view.json');
@@ -172,7 +181,7 @@ test('both fixtures and a real harness document are valid under the harness sche
   for (const f of ['work.sample.json', 'work.accepted.sample.json'])
     assert.deepEqual(validate(detailSchema, read('../fixtures/ru/' + f)), [], f);
   assert.equal(harnessEmpty.ok, true);
-  assert.equal(harnessEmpty.data.viewRevision, 11);
+  assert.equal(harnessEmpty.data.viewRevision, 12);
   // Revision 9: a policy without the field is in light mode, by default, with the write guard.
   assert.deepEqual(harnessEmpty.data.settings.harnessMode, {
     mode: 'light',
@@ -180,7 +189,7 @@ test('both fixtures and a real harness document are valid under the harness sche
     writeGuard: true,
   });
   assert.equal(harnessEmpty.data.settings.thresholds.reviewRoundsUnlimited, true);
-  assert.match(harnessEmpty.data.source.producerVersion, ALPHA73);
+  assert.match(harnessEmpty.data.source.producerVersion, ALPHA88);
   // Revision 6: who decides, with the harness's own words in both languages.
   assert.equal(harnessEmpty.data.settings.decisions.items[0].key, 'maxAttempts');
   assert.match(harnessEmpty.data.settings.decisions.summary.en, /you decide/);
@@ -262,11 +271,11 @@ test('alpha.57/58 documents (revision 2) stay valid under the alpha.59 schemas a
   }
 });
 
-test('the setup document of harness alpha.73 is valid, passes the setup gate and is not an overview', () => {
+test('the setup document of harness alpha.88 is valid, passes the setup gate and is not an overview', () => {
   assert.equal(harnessSetup.ok, true);
   const doc = harnessSetup.data;
-  assert.equal(doc.viewRevision, 11);
-  assert.match(doc.source.producerVersion, ALPHA73);
+  assert.equal(doc.viewRevision, 12);
+  assert.match(doc.source.producerVersion, ALPHA88);
   // An empty directory has no `.harness/`: no setup progress yet.
   assert.equal(Object.hasOwn(doc.stage, 'progress'), false);
   assert.deepEqual(validate(setupSchema, doc), []);
@@ -300,14 +309,14 @@ const setupSchema66 = read('./contract/harness-0.1.0-alpha.66/setup-view.schema.
 const harnessEmpty66 = read('./contract/harness-0.1.0-alpha.66/empty-state.view.json');
 const harnessSetup66 = read('./contract/harness-0.1.0-alpha.66/setup-state.view.json');
 
-test('a real alpha.73 overview right after harness init carries the setup progress', () => {
+test('a real alpha.88 overview right after harness init carries the setup progress', () => {
   assert.equal(harnessProgress.ok, true);
   const doc = harnessProgress.data;
-  assert.equal(doc.viewRevision, 11);
+  assert.equal(doc.viewRevision, 12);
   // harness init writes no harnessMode: light mode by default.
   assert.deepEqual(doc.settings.harnessMode, { mode: 'light', default: true, writeGuard: true });
   assert.equal(doc.settings.thresholds.reviewRoundsUnlimited, true);
-  assert.match(doc.source.producerVersion, ALPHA73);
+  assert.match(doc.source.producerVersion, ALPHA88);
   assert.deepEqual(validate(overviewSchema, doc), []);
   assert.deepEqual(doc.works, []);
   assert.equal(doc.stage.name, 'setup');
@@ -705,8 +714,8 @@ test('revision 10 fields: valid under the alpha.70 schemas, refused by alpha.69,
   const c = checkView(v);
   assert.equal(c.ok, true, c.ok ? '' : c.message);
   assert.equal(c.ok && c.newerRevision, false);
-  // A revision 12 document is read and flagged as newer.
-  const later = checkView({ ...structuredClone(v), viewRevision: 12 });
+  // A revision 13 document is read and flagged as newer.
+  const later = checkView({ ...structuredClone(v), viewRevision: 13 });
   assert.equal(later.ok && later.newerRevision, true);
   const bad = (f: (d: Json) => void) => {
     const d = structuredClone(v);
@@ -891,11 +900,150 @@ test('revision 11 fields: valid under the alpha.73 schemas, refused by alpha.70,
   );
 });
 
-test('a real alpha.73 overview after harness init --harness-mode thin names thin mode', () => {
+const overviewSchema73 = read('./contract/harness-0.1.0-alpha.73/operator-view.schema.json');
+const detailSchema73 = read('./contract/harness-0.1.0-alpha.73/work-detail-view.schema.json');
+const setupSchema73 = read('./contract/harness-0.1.0-alpha.73/setup-view.schema.json');
+
+test('alpha.73 documents (revision 11) stay valid under the alpha.88 schemas and pass the gate', () => {
+  // The real alpha.73 envelopes, kept in harness-0.1.0-alpha.73/.
+  for (const [name, env, schema, old] of [
+    [
+      'empty',
+      read('./contract/harness-0.1.0-alpha.73/empty-state.view.json'),
+      overviewSchema,
+      overviewSchema73,
+    ],
+    [
+      'setup',
+      read('./contract/harness-0.1.0-alpha.73/setup-state.view.json'),
+      setupSchema,
+      setupSchema73,
+    ],
+    [
+      'progress',
+      read('./contract/harness-0.1.0-alpha.73/setup-progress.view.json'),
+      overviewSchema,
+      overviewSchema73,
+    ],
+    [
+      'thin',
+      read('./contract/harness-0.1.0-alpha.73/setup-progress-thin.view.json'),
+      overviewSchema,
+      overviewSchema73,
+    ],
+  ] as const) {
+    assert.equal(env.data.viewRevision, 11, name);
+    assert.equal(env.data.source.producerVersion, '0.1.0-alpha.73', name);
+    assert.deepEqual(validate(old, env.data), [], name);
+    assert.deepEqual(validate(schema, env.data), [], name);
+    const c = checkOverview(env.data);
+    assert.equal(c.ok, true, `${name}: ${c.ok ? '' : c.message}`);
+    assert.equal(c.ok && c.newerRevision, false, name);
+    assert.equal(Object.hasOwn(env.data, 'agent'), false, name);
+  }
+  // Revision 12 changed only the overview: the detail and setup schemas are the same.
+  assert.deepEqual(detailSchema73, detailSchema);
+  assert.deepEqual(setupSchema73, setupSchema);
+  const v11 = revision11Demo();
+  assert.deepEqual(validate(overviewSchema73, v11), []);
+  assert.deepEqual(validate(overviewSchema, v11), []);
+  assert.equal(checkView(v11).ok, true);
+});
+
+/** The real alpha.88 envelopes with an agent-flow loop. */
+const agentEnvelopes = {
+  question: read('./contract/harness/agent-question.view.json'),
+  cap: read('./contract/harness/agent-cap.view.json'),
+  running: read('./contract/harness/agent-running.view.json'),
+  done: read('./contract/harness/agent-done.view.json'),
+};
+
+test('real alpha.88 overviews with an agent-flow loop are valid, refused by alpha.73 and pass the gate', () => {
+  const states: Record<string, [AgentLoopState, boolean]> = {
+    question: ['owner', false],
+    cap: ['owner', false],
+    running: ['agent', true],
+    done: ['done', false],
+  };
+  for (const [name, env] of Object.entries(agentEnvelopes)) {
+    assert.equal(env.ok, true, name);
+    const doc = env.data;
+    assert.equal(doc.viewRevision, 12, name);
+    assert.match(doc.source.producerVersion, ALPHA88, name);
+    assert.deepEqual(validate(overviewSchema, doc), [], name);
+    assert.match(validate(overviewSchema73, doc).join(), /unknown field agent/, name);
+    const c = checkOverview(doc);
+    assert.equal(c.ok && !('setup' in c) && c.newerRevision, false, name);
+    const a = c.ok && !('setup' in c) ? c.view.agent : undefined;
+    assert.deepEqual([a?.state, a?.running], states[name], name);
+    assert.equal(a?.maxRounds, 3, name);
+    assert.match(a?.branch ?? '', /^harness\/agent-[a-f0-9]{12}$/, name);
+  }
+  const q = agentEnvelopes.question.data.agent;
+  assert.equal(q.round, 0);
+  assert.equal(Object.hasOwn(q, 'blocking'), false);
+  assert.match(q.question.id, /^AQ-[a-f0-9]{12}$/);
+  assert.match(q.line, /--answer/);
+  const cap = agentEnvelopes.cap.data.agent;
+  assert.deepEqual([cap.round, cap.blocking, Object.hasOwn(cap, 'question')], [3, 2, false]);
+  assert.match(cap.line, /--continue-round/);
+  const run = agentEnvelopes.running.data.agent;
+  assert.deepEqual([run.round, run.blocking], [1, 3]);
+  const done = agentEnvelopes.done.data.agent;
+  assert.deepEqual([done.round, done.blocking], [2, 0]);
+});
+
+test('revision 12 fields: the agent section is checked by the gate', () => {
+  const v = revision12Demo();
+  assert.deepEqual(validate(overviewSchema, v), []);
+  assert.match(validate(overviewSchema73, v).join(), /unknown field agent/);
+  const c = checkView(v);
+  assert.equal(c.ok, true, c.ok ? '' : c.message);
+  assert.equal(c.ok && c.newerRevision, false);
+  for (const state of ['agent', 'review', 'owner', 'done']) {
+    const x = revision12Demo();
+    x.agent.state = state;
+    assert.deepEqual(validate(overviewSchema, x), [], state);
+  }
+  const viewOk = (f: (x: Json) => void) => {
+    const x = revision12Demo();
+    f(x);
+    return checkView(x).ok;
+  };
+  // An unknown state of a later harness is read (and shown as its code).
+  assert.equal(
+    viewOk((x) => (x.agent.state = 'later-state')),
+    true,
+  );
+  assert.equal(
+    viewOk((x) => delete x.agent.blocking),
+    true,
+  );
+  assert.equal(
+    viewOk((x) => delete x.agent.question),
+    true,
+  );
+  // Malformed fields are refused at the gate, not thrown during render.
+  for (const [name, f] of [
+    ['state', (x: Json) => (x.agent.state = 1)],
+    ['running', (x: Json) => (x.agent.running = 'yes')],
+    ['round', (x: Json) => (x.agent.round = -1)],
+    ['maxRounds', (x: Json) => (x.agent.maxRounds = 1.5)],
+    ['blocking', (x: Json) => (x.agent.blocking = '2')],
+    ['branch', (x: Json) => delete x.agent.branch],
+    ['question', (x: Json) => (x.agent.question = { id: 'AQ-1' })],
+    ['updatedAt', (x: Json) => (x.agent.updatedAt = 'yesterday')],
+    ['line', (x: Json) => delete x.agent.line],
+    ['agent', (x: Json) => (x.agent = [])],
+  ] as const)
+    assert.equal(viewOk(f), false, name);
+});
+
+test('a real alpha.88 overview after harness init --harness-mode thin names thin mode', () => {
   assert.equal(harnessThin.ok, true);
   const doc = harnessThin.data;
-  assert.equal(doc.viewRevision, 11);
-  assert.match(doc.source.producerVersion, ALPHA73);
+  assert.equal(doc.viewRevision, 12);
+  assert.match(doc.source.producerVersion, ALPHA88);
   // Chosen in the policy, in the light environment: the write guard is in force.
   assert.deepEqual(doc.settings.harnessMode, { mode: 'thin', default: false, writeGuard: true });
   // Thin mode lifts the plan review limit as light mode does.
@@ -1686,8 +1834,30 @@ const shapes: [string, Json, Record<string, string>][] = [
       resources: 'opt:o',
       previews: 'opt:a<o>',
       costs: 'opt:o',
+      agent: 'opt:o',
       truncated: 'opt:o',
     }),
+  ],
+  [
+    'agent',
+    overviewSchema[ov].agent,
+    shape<AgentLoopView>({
+      id: 'req:s',
+      state: 'req:s',
+      running: 'req:b',
+      round: 'req:n',
+      maxRounds: 'req:n',
+      blocking: 'opt:n',
+      branch: 'req:s',
+      question: 'opt:o',
+      updatedAt: 'req:s',
+      line: 'req:s',
+    }),
+  ],
+  [
+    'agent.question',
+    overviewSchema[ov].agent[ov].question,
+    shape<NonNullable<AgentLoopView['question']>>({ id: 'req:s', text: 'req:s' }),
   ],
   [
     'costs',
@@ -3265,6 +3435,11 @@ const vocabularies: [string, Json, string[]][] = [
     'settings.harnessMode.mode',
     overviewSchema[ov].settings[ov].harnessMode[ov].mode,
     vocab<HarnessModeView['mode']>()(['light', 'strict', 'thin']),
+  ],
+  [
+    'agent.state',
+    overviewSchema[ov].agent[ov].state,
+    vocab<AgentLoopState>()(['agent', 'review', 'owner', 'done']),
   ],
   [
     'detail attempts[].writerSession',
